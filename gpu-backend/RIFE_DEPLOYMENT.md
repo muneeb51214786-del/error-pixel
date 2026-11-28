@@ -66,7 +66,7 @@ runs at a time; concurrent requests receive HTTP 409.
 - Maximum upload: 250 MB.
 - Maximum duration: 60 seconds.
 - Maximum source frame count: 1,800.
-- Maximum longest side: 1,280 pixels.
+- Maximum longest side: 1,920 pixels.
 - Constant-frame-rate sources only; source FPS must be 1–60.
 - Multipliers: 2x, 4x, 8x, and 32x.
 - Maximum estimated output frames: 20,000, so higher multipliers accept shorter
