@@ -64,6 +64,14 @@ class IFNet(nn.Module):
         else:
             timestep=timestep.repeat(1,1,img0.shape[2],img0.shape[3])
         f0=self.encode(img0[:,:3]); f1=self.encode(img1[:,:3])
+        # The Lite checkpoint's Head may emit half-resolution features. The
+        # flow pyramid and warp path operate at input resolution, so align
+        # encoder features before concatenation and warping.
+        target_size=img0.shape[-2:]
+        if f0.shape[-2:] != target_size:
+            f0=F.interpolate(f0,size=target_size,mode="bilinear",align_corners=False)
+        if f1.shape[-2:] != target_size:
+            f1=F.interpolate(f1,size=target_size,mode="bilinear",align_corners=False)
         merged=[]; warped_img0=img0; warped_img1=img1
         flow=None; mask=None
         blocks=[self.block0,self.block1,self.block2,self.block3,self.block4]
