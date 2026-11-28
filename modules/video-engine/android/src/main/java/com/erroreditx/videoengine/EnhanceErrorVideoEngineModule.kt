@@ -213,8 +213,8 @@ class EnhanceErrorVideoEngineModule : Module() {
             }
             val finalUri = savedUri!!.toString()
             val outputFps = response.header("X-Output-FPS")?.toDoubleOrNull() ?: 0.0
-            val actualMultiplier = if (sourceFps > 0.0 && outputFps > 0.0) kotlin.math.round(outputFps / sourceFps).toInt() else fpsMultiplier
             val sourceFps = response.header("X-Source-FPS")?.toDoubleOrNull() ?: 0.0
+            val actualMultiplier = if (sourceFps > 0.0 && outputFps > 0.0) kotlin.math.round(outputFps / sourceFps).toInt() else fpsMultiplier
             sendEvent("onExportProgress", mapOf("progress" to 1f, "stage" to "$engineName video saved to Gallery"))
             promise.resolve(mapOf(
               "uri" to finalUri,
