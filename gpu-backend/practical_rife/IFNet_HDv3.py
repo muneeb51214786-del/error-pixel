@@ -91,10 +91,9 @@ class PracticalRIFE425:
         incompatible=self.net.load_state_dict(state,strict=False)
         if incompatible.missing_keys:
             raise RuntimeError("RIFE checkpoint is missing model weights: "+", ".join(incompatible.missing_keys[:12]))
-        self.net.half()
     @torch.inference_mode()
     def inference(self,img0,img1,timestep):
-        joined=torch.cat((img0,img1),1).half()
+        joined=torch.cat((img0,img1),1)
         scales=[32.0,16.0,8.0,4.0,1.0]
         with torch.autocast(device_type="cuda",dtype=torch.float16):
             _,_,merged=self.net(joined,timestep=timestep,scale_list=scales,training=False,fastmode=True,ensemble=False)
