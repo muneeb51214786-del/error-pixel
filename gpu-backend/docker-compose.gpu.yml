@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.rife
-    image: enhance-error-rife:0.2
+    image: enhance-error-rife:0.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:8081:8081"
