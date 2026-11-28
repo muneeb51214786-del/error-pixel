@@ -179,8 +179,8 @@ class EnhanceErrorVideoEngineModule : Module() {
           val client = OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(3, TimeUnit.MINUTES)
-            .readTimeout(13, TimeUnit.MINUTES)
-            .callTimeout(14, TimeUnit.MINUTES)
+            .readTimeout(35, TimeUnit.MINUTES)
+            .callTimeout(36, TimeUnit.MINUTES)
             .build()
 
           sendEvent("onExportProgress", mapOf("progress" to 0.03f, "stage" to "Uploading video to $engineName GPU"))
