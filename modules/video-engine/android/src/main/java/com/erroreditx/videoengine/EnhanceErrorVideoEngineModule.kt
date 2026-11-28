@@ -147,12 +147,13 @@ class EnhanceErrorVideoEngineModule : Module() {
       }
     }
 
-    AsyncFunction("processVideoWithGpuEngine") { inputUri: String, workerUrl: String, anonKey: String, accessToken: String, engineName: String, promise: Promise ->
+    AsyncFunction("processVideoWithGpuEngine") { inputUri: String, workerUrl: String, anonKey: String, accessToken: String, engineName: String, fpsMultiplier: Int, promise: Promise ->
       Thread {
         var savedUri: Uri? = null
         try {
           require(workerUrl.startsWith("https://")) { "GPU worker must use HTTPS." }
           require(engineName == "RIFE" || engineName == "FILM") { "Unsupported GPU engine." }
+          require(if (engineName == "RIFE") fpsMultiplier in listOf(2, 4, 8, 32) else fpsMultiplier == 2) { "This GPU engine does not support the selected FPS multiplier." }
           require(anonKey.isNotBlank() && accessToken.isNotBlank()) { "A Supabase sign-in session is required." }
           val context = appContext.reactContext ?: error("Android context is unavailable.")
           val sourceUri = Uri.parse(inputUri)
@@ -212,16 +213,17 @@ class EnhanceErrorVideoEngineModule : Module() {
             }
             val finalUri = savedUri!!.toString()
             val outputFps = response.header("X-Output-FPS")?.toDoubleOrNull() ?: 0.0
+            val actualMultiplier = if (sourceFps > 0.0 && outputFps > 0.0) kotlin.math.round(outputFps / sourceFps).toInt() else fpsMultiplier
             val sourceFps = response.header("X-Source-FPS")?.toDoubleOrNull() ?: 0.0
             sendEvent("onExportProgress", mapOf("progress" to 1f, "stage" to "$engineName video saved to Gallery"))
             promise.resolve(mapOf(
               "uri" to finalUri,
               "galleryUri" to finalUri,
               "engine" to engineName,
-              "fpsMultiplier" to 2,
+              "fpsMultiplier" to actualMultiplier,
               "outputFps" to outputFps,
               "sourceFps" to sourceFps,
-              "message" to "$engineName 2x video saved to Movies/Enhance Error."
+              "message" to "$engineName ${actualMultiplier}x video saved to Movies/Enhance Error."
             ))
           }
         } catch (error: Throwable) {
