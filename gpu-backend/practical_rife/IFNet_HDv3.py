@@ -63,15 +63,12 @@ class IFNet(nn.Module):
             timestep=(x[:,:1].clone()*0+1)*timestep
         else:
             timestep=timestep.repeat(1,1,img0.shape[2],img0.shape[3])
-        f0=self.encode(img0[:,:3]); f1=self.encode(img1[:,:3])
-        # The Lite checkpoint's Head may emit half-resolution features. The
-        # flow pyramid and warp path operate at input resolution, so align
-        # encoder features before concatenation and warping.
-        target_size=img0.shape[-2:]
-        if f0.shape[-2:] != target_size:
-            f0=F.interpolate(f0,size=target_size,mode="bilinear",align_corners=False)
-        if f1.shape[-2:] != target_size:
-            f1=F.interpolate(f1,size=target_size,mode="bilinear",align_corners=False)
+        # IFBlock expects the 4-channel full-resolution Head output.
+        # The default Head output is the 16-channel half-resolution x0 feature;
+        # using it here breaks both the 15-channel first block and 28-channel
+        # refinement blocks. Select the final feature returned by feat=True.
+        f0=self.encode(img0[:,:3],feat=True)[3]
+        f1=self.encode(img1[:,:3],feat=True)[3]
         merged=[]; warped_img0=img0; warped_img1=img1
         flow=None; mask=None
         blocks=[self.block0,self.block1,self.block2,self.block3,self.block4]
