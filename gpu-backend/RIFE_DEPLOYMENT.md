@@ -96,3 +96,22 @@ sync, Gallery save, and a physical Android + NVIDIA GPU end-to-end test pass.
 
 Do not expose a public endpoint or claim a production deployment until these
 checks are completed.
+
+
+## Colab validation (short local test)
+
+The repository includes `validate_rife_425.py` for testing the exact worker/model
+code on a temporary Colab GPU without Supabase credentials or a public API.
+Clone the `enhance-error` branch, point the script at the compatible
+`flownet.pkl` checkpoint and a local sample video, and run a short test:
+
+```bash
+python gpu-backend/validate_rife_425.py \
+  --input /content/VID_20261121205400987.mp4 \
+  --checkpoint /content/Practical-RIFE/train_log/flownet.pkl \
+  --seconds 1 --multipliers 2,4,8,32
+```
+
+This validates checkpoint loading, CUDA inference, H.264 output, frame count,
+output FPS, and audio presence for the requested short clips. It does not
+replace authenticated API, Docker-host, or physical Android end-to-end tests.
