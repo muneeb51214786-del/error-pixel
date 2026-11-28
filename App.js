@@ -16,8 +16,8 @@ const RIFE_WORKER_URL = process.env.EXPO_PUBLIC_RIFE_WORKER_URL || '';
 const FILM_WORKER_URL = process.env.EXPO_PUBLIC_FILM_WORKER_URL || '';
 
 const C = { bg:'#070A11', panel:'#101722', panel2:'#151F2D', line:'#273548', cyan:'#32D9F5', blue:'#168DBB', purple:'#B56BFF', text:'#F3F7FF', muted:'#8C9AAF', green:'#37D6B0', warn:'#FFCB70' };
-const FPS = [...Array.from({length:217},(_,i)=>i+24),300,360,480,600,720,960];
-const FPS_PRESETS = [24,30,60,90,120,144,180,240];
+const FPS = [...Array.from({length:217},(_,i)=>i+24),300,360,480,600,720,960,1888];
+const FPS_PRESETS = [24,30,60,90,120,144,180,240,480,960,1888];
 const QUALITY_PRESETS = ['480p','720p','1080p','2K','4K','8K','16K'];
 const QUALITIES = [{label:'144p',w:256,h:144},{label:'240p',w:426,h:240},{label:'360p',w:640,h:360},{label:'480p',w:854,h:480},{label:'540p',w:960,h:540},{label:'720p',w:1280,h:720},{label:'1080p',w:1920,h:1080},{label:'1440p',w:2560,h:1440},{label:'2K',w:2560,h:1440},{label:'4K',w:3840,h:2160},{label:'5K',w:5120,h:2880},{label:'6K',w:6144,h:3456},{label:'8K',w:7680,h:4320},{label:'12K',w:11520,h:6480},{label:'16K',w:15360,h:8640}];
 const fpsLabel = n => n+' FPS';
@@ -223,7 +223,7 @@ export default function App() {
       <Text style={styles.helper}>{fpsEngine==='rife'?'Selected: Practical-RIFE 4.25 Lite supports 2×, 4×, 8× and 32×. Requires a deployed GPU worker and signed-in account.':fpsEngine==='film'?'Selected: Google FILM 2× video interpolation. The GPU worker, SavedModel weights, and signed-in account must be configured.':fpsEngine==='dain'?'Selected: DAIN interpolation adapter. Runtime and licensed model weights are required.':fpsEngine==='cain'?'Selected: CAIN interpolation adapter. Runtime and model weights are required.':fpsEngine==='flavr'?'Selected: FLAVR interpolation adapter. Runtime and model weights are required.':'Selected: Combined mode is not implemented yet. Choose RIFE or Google FILM for the current full-video GPU pipeline.'}</Text>
     </Section>
     <Section title="PROCESSING ENGINES" subtitle="Integration status">
-      <Engine name="RIFE Frame Interpolation" detail="2× video API + Android upload and Gallery-save path added; GPU deployment and weights required" status="Deployment pending"/>
+      <Engine name="RIFE Frame Interpolation" detail="Practical-RIFE 4.25 Lite 2×/4×/8×/32× API and Android multiplier routing added; GPU deployment and weights required" status="Deployment pending"/>
       <Engine name="Google FILM Interpolation" detail="Full-video 2× worker + Android upload/download path added; SavedModel and GPU deployment required" status="Deployment pending"/>
       <Engine name="DAIN Interpolation" detail="Optional frame interpolation adapter · runtime and weights required" status="Adapter slot added"/>
       <Engine name="CAIN Interpolation" detail="Optional frame interpolation adapter · runtime and weights required" status="Adapter slot added"/>
