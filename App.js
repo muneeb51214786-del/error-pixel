@@ -129,8 +129,11 @@ export default function App() {
         if(!['rife','film'].includes(fpsEngine)){
           throw new Error('The selected engine is not yet implemented for full-video processing. Choose RIFE or Google FILM.');
         }
-        if(fpsMultiplier!==2){
-          throw new Error('The currently integrated GPU video workers support 2× interpolation only. Select 2× to continue.');
+        if(fpsEngine==='rife'&&!([2,4,8,32].includes(fpsMultiplier))){
+          throw new Error('RIFE supports 2×, 4×, 8× and 32× interpolation.');
+        }
+        if(fpsEngine==='film'&&fpsMultiplier!==2){
+          throw new Error('Google FILM currently supports 2× interpolation only. Select 2× or choose RIFE.');
         }
         const selectedWorkerUrl=fpsEngine==='rife'?RIFE_WORKER_URL:FILM_WORKER_URL;
         if(!SUPABASE_ANON_KEY || !selectedWorkerUrl){
@@ -142,10 +145,10 @@ export default function App() {
         if(!accessToken){
           throw new Error('Sign in to your Enhance Error account first. RIFE processing requires an authenticated Supabase user session.');
         }
-        const endpoint=fpsEngine==='rife'?'/v1/video/rife/2x':'/v1/video/film/2x';
+        const endpoint=fpsEngine==='rife'?`/v1/video/rife/${fpsMultiplier}x`:'/v1/video/film/2x';
         const workerUrl=selectedWorkerUrl.replace(/\/+$/,'')+endpoint;
         setExportStage('Uploading video to '+(fpsEngine==='rife'?'RIFE':'Google FILM')+' GPU');
-        result=await VideoEngine.processVideoWithGpuEngine(videoUri,workerUrl,SUPABASE_ANON_KEY,accessToken,fpsEngine.toUpperCase());
+        result=await VideoEngine.processVideoWithGpuEngine(videoUri,workerUrl,SUPABASE_ANON_KEY,accessToken,fpsEngine.toUpperCase(),fpsMultiplier);
       }else{
         result=await VideoEngine.exportVideo(videoUri,selectedQuality.w,selectedQuality.h,startMs,endMs);
       }
@@ -162,7 +165,7 @@ export default function App() {
       const next=[savedItem,...recent.filter(x=>x.uri!==outputUri)].slice(0,8);
       setRecent(next);
       await AsyncStorage.setItem('enhance-error-recent',JSON.stringify(next));
-      Alert.alert('Saved to Gallery',result.engine?result.engine+' 2× interpolation is complete at '+Number(result.outputFps||0).toFixed(2)+' FPS. The output is saved in Movies/Enhance Error; source resolution and audio are preserved.':'Your video is saved in Movies/Enhance Error and is available in your phone Gallery. Output: '+result.width+' × '+result.height+'.');
+      Alert.alert('Saved to Gallery',result.engine?result.engine+' '+Number(result.fpsMultiplier||2)+'× interpolation is complete at '+Number(result.outputFps||0).toFixed(2)+' FPS. The output is saved in Movies/Enhance Error; source resolution and audio are preserved.':'Your video is saved in Movies/Enhance Error and is available in your phone Gallery. Output: '+result.width+' × '+result.height+'.');
     }catch(error){
       setExportStage('Export failed');
       Alert.alert('Video export failed',String(error?.message||error||'Unknown native video engine error'));
@@ -184,7 +187,7 @@ export default function App() {
     <Section title="RECENT PROJECTS" subtitle="On this device">
       {recent.length===0?<Pressable onPress={pickVideo} style={styles.emptyCard}><Text style={styles.emptyIcon}>▣</Text><Text style={styles.cardTitle}>Start your first enhancement</Text><Text style={styles.muted}>Import a video to open the enhancement studio</Text></Pressable>:recent.map((r,i)=><View key={r.uri+i} style={styles.recentRow}><Pressable style={{flex:1,flexDirection:'row',alignItems:'center',gap:12}} onPress={()=>{setVideoUri(r.uri);setVideoName(r.name);setTab('Enhance');}}><View style={styles.recentThumb}><Text style={{color:C.cyan,fontSize:22}}>▶</Text></View><View style={{flex:1}}><Text style={styles.cardTitle} numberOfLines={1}>{r.name}</Text><Text style={styles.muted}>Tap to continue · Local media</Text></View><Text style={{color:C.cyan}}>OPEN ›</Text></Pressable><Pressable onPress={()=>deleteProject(r.uri)} style={{padding:10,marginLeft:6,borderRadius:10,backgroundColor:'#3A1822'}}><Text style={{color:'#FF8A9B',fontWeight:'900'}}>DELETE</Text></Pressable></View>)}
     </Section>
-    <SocialRow/><FreeFireCard/><View style={styles.note}><Text style={styles.noteTitle}>ENGINE STATUS</Text><Text style={styles.noteText}>RIFE and Google FILM 2× upload and Gallery-save paths are present; GPU hosts and model checkpoints still need deployment. Other AI engines are not active yet.</Text></View>
+    <SocialRow/><FreeFireCard/><View style={styles.note}><Text style={styles.noteTitle}>ENGINE STATUS</Text><Text style={styles.noteText}>RIFE 2×/4×/8×/32× and Google FILM 2× upload and Gallery-save routes are present; GPU hosts and model checkpoints still need deployment. Other AI engines are not active yet.</Text></View>
   </ScrollView>;
   const Feature=({icon,title,sub,color,onPress})=><Pressable onPress={onPress} style={styles.feature}><Text style={[styles.featureIcon,{color}]}>{icon}</Text><Text style={styles.featureTitle}>{title}</Text><Text style={styles.featureSub}>{sub}</Text></Pressable>;
   const Enhance=()=> <ScrollView style={styles.scroller} contentContainerStyle={styles.editorContent} showsVerticalScrollIndicator={true} indicatorStyle="white" nestedScrollEnabled decelerationRate="normal" overScrollMode="always" removeClippedSubviews={false}>
@@ -195,8 +198,8 @@ export default function App() {
     </View>
     <Section title="FRAME RATE" subtitle="Spin the precision wheel to select output FPS">
       <View style={styles.valueLine}><Text style={styles.muted}>Selected output</Text><Text style={styles.value}>{fpsLabel(fps)}</Text></View>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{[{v:1,t:'Original'},{v:2,t:'2×'},{v:4,t:'4×'},{v:8,t:'8×'},{v:16,t:'16×'},{v:32,t:'32×'}].map(x=><Pill key={x.v} label={x.t} active={fpsMultiplier===x.v} onPress={()=>{setFpsMultiplier(x.v);setInterpolation(x.v>1);if(x.v>1)setFps(Math.min(960,30*x.v));}} small/> )}</View><Text style={styles.helper}>{fpsMultiplier===1?'Original frame rate selected — no frame multiplication.':`Frame expansion target: ${fpsMultiplier}×. Set output FPS below; real AI frame generation requires the connected model worker.`}</Text><WheelGauge values={FPS} value={fps} onChange={setFps} suffix="FPS"/><QuickOptions title="QUICK FPS" values={FPS_PRESETS} value={fps} suffix="FPS" onChange={setFps}/>
-      <Text style={styles.helper}>24–240 FPS in 1 FPS steps, plus higher experimental targets. Connected RIFE/FILM workers currently render 2× the source FPS only. The FPS wheel is a target preview; actual output FPS is measured and shown after processing.</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:7}}>{[{v:1,t:'Original'},{v:2,t:'2×'},{v:4,t:'4×'},{v:8,t:'8×'},{v:32,t:'32×'}].map(x=><Pill key={x.v} label={x.t} active={fpsMultiplier===x.v} onPress={()=>{setFpsMultiplier(x.v);setInterpolation(x.v>1);if(x.v>1)setFps(Math.min(960,30*x.v));}} small/> )}</View><Text style={styles.helper}>{fpsMultiplier===1?'Original frame rate selected — no frame multiplication.':`Frame expansion target: ${fpsMultiplier}×. Set output FPS below; real AI frame generation requires the connected model worker.`}</Text><WheelGauge values={FPS} value={fps} onChange={setFps} suffix="FPS"/><QuickOptions title="QUICK FPS" values={FPS_PRESETS} value={fps} suffix="FPS" onChange={setFps}/>
+      <Text style={styles.helper}>24–240 FPS in 1 FPS steps, plus higher experimental targets. RIFE supports 2×, 4×, 8× and 32× on the new worker; Google FILM remains 2×. The FPS wheel is a target preview; actual output FPS is measured and shown after processing.</Text>
     </Section>
     <Section title="OUTPUT RESOLUTION" subtitle="Spin the resolution wheel to select output size">
       <View style={styles.valueLine}><Text style={styles.muted}>Target resolution</Text><Text style={styles.value}>{quality}</Text></View>
@@ -217,7 +220,7 @@ export default function App() {
           <Text style={{color:fpsEngine===item.id?C.cyan:C.text,fontSize:12,fontWeight:'900'}}>{item.name}{fpsEngine===item.id?'  ✓':''}</Text>
         </Pressable>)}
       </View>
-      <Text style={styles.helper}>{fpsEngine==='rife'?'Selected: RIFE 2× frame interpolation. Requires a deployed GPU worker and signed-in account.':fpsEngine==='film'?'Selected: Google FILM 2× video interpolation. The GPU worker, SavedModel weights, and signed-in account must be configured.':fpsEngine==='dain'?'Selected: DAIN interpolation adapter. Runtime and licensed model weights are required.':fpsEngine==='cain'?'Selected: CAIN interpolation adapter. Runtime and model weights are required.':fpsEngine==='flavr'?'Selected: FLAVR interpolation adapter. Runtime and model weights are required.':'Selected: Combined mode is not implemented yet. Choose RIFE or Google FILM for the current full-video GPU pipeline.'}</Text>
+      <Text style={styles.helper}>{fpsEngine==='rife'?'Selected: Practical-RIFE 4.25 Lite supports 2×, 4×, 8× and 32×. Requires a deployed GPU worker and signed-in account.':fpsEngine==='film'?'Selected: Google FILM 2× video interpolation. The GPU worker, SavedModel weights, and signed-in account must be configured.':fpsEngine==='dain'?'Selected: DAIN interpolation adapter. Runtime and licensed model weights are required.':fpsEngine==='cain'?'Selected: CAIN interpolation adapter. Runtime and model weights are required.':fpsEngine==='flavr'?'Selected: FLAVR interpolation adapter. Runtime and model weights are required.':'Selected: Combined mode is not implemented yet. Choose RIFE or Google FILM for the current full-video GPU pipeline.'}</Text>
     </Section>
     <Section title="PROCESSING ENGINES" subtitle="Integration status">
       <Engine name="RIFE Frame Interpolation" detail="2× video API + Android upload and Gallery-save path added; GPU deployment and weights required" status="Deployment pending"/>
