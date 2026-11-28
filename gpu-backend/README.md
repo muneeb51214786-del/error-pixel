@@ -61,14 +61,15 @@ Android full-video export pipeline.
 
 ## Full-video interpolation workers
 
-- **RIFE:** `Dockerfile.rife` starts `rife_video_worker:app` on port 8081.
+- **RIFE:** `Dockerfile.rife` starts `rife_425_worker:app` on port 8081.
   See [RIFE_DEPLOYMENT.md](RIFE_DEPLOYMENT.md).
 - **Google FILM:** `Dockerfile` starts `film_video_worker:app` on port 8080.
   See [FILM_DEPLOYMENT.md](FILM_DEPLOYMENT.md).
 
 Both video workers authenticate Supabase user access tokens, accept bounded
-full-video uploads, preserve source audio, and return 2x MP4 output. Each needs
-its own compatible GPU runtime and model checkpoint. Neither worker is deployed
+full-video uploads, preserve source audio, and return 2x, 4x, 8x or 32x MP4 output. Each needs
+its own compatible GPU runtime and model checkpoint. RIFE now uses Practical-RIFE
+4.25 Lite; Android multiplier routing and physical-device validation remain pending. Neither worker is deployed
 by a GitHub commit; a separate NVIDIA GPU host and model weights are required.
 
 DAIN, CAIN, FLAVR, Real-ESRGAN, AI denoise, and AI stabilization remain
