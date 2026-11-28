@@ -149,6 +149,7 @@ def process_video(source, output, multiplier, width, height, fps):
     encoder = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     processed_pairs = 0
     decoded_frames = 1
+    last_frame = first_frame
     try:
         encoder.stdin.write(first_frame.tobytes())
         previous_tensor, frame_h, frame_w = frame_to_tensor(first_frame)
@@ -168,13 +169,14 @@ def process_video(source, output, multiplier, width, height, fps):
                 encoder.stdin.write(generated.tobytes())
             encoder.stdin.write(next_frame.tobytes())
             previous_tensor = next_tensor
+            last_frame = next_frame
             processed_pairs += 1
         if processed_pairs < 1:
             raise HTTPException(422, "At least two video frames are required.")
         # The repeated final frame makes output frame count exactly N * multiplier,
         # keeping the encoded duration aligned with the source duration.
         for _ in range(multiplier - 1):
-            encoder.stdin.write(next_frame.tobytes())
+            encoder.stdin.write(last_frame.tobytes())
         encoder.stdin.close()
         capture.release()
         try:
