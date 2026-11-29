@@ -9,6 +9,11 @@
     "android": {
       "package": "com.erroreditx.enhanceerror",
       "versionCode": 2
+    },
+    "extra": {
+      "eas": {
+        "projectId": "105dfee0-4c70-4a36-a463-6298ba02fe42"
+      }
     }
   }
 }
