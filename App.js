@@ -149,8 +149,8 @@ export default function App() {
         if(!accessToken){
           throw new Error('Sign in to your Enhance Error account first. RIFE processing requires an authenticated Supabase user session.');
         }
-        const endpoint=fpsEngine==='rife'?\x60/v1/video/rife/\x24{fpsMultiplier}x\x60:\x60/v1/video/\x24{fpsEngine}/2x\x60;
-        const workerUrl=selectedWorkerUrl.replace(/\\/+$/,'')+endpoint;
+        const endpoint='/v1/video/'+fpsEngine+'/'+(fpsEngine==='rife'?fpsMultiplier:2)+'x';
+        const workerUrl=selectedWorkerUrl.replace(/\/+$/,'')+endpoint;
         const engineNames={rife:'Practical-RIFE',film:'Google FILM',dain:'DAIN',cain:'CAIN',flavr:'FLAVR'};
         setExportStage('Uploading video to '+engineNames[fpsEngine]+' GPU');
         result=await VideoEngine.processVideoWithGpuEngine(videoUri,workerUrl,SUPABASE_ANON_KEY,accessToken,engineNames[fpsEngine],fpsMultiplier);
