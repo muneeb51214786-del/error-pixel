@@ -6,9 +6,6 @@ on:
       - main
     paths:
       - ".github/workflows/eas-android-apk.yml"
-      - "App.js"
-      - "modules/**"
-      - "gpu-backend/**"
   workflow_dispatch:
     inputs:
       ref:
