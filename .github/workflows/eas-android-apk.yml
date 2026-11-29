@@ -1,6 +1,11 @@
 name: Build Enhance Error APK
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/eas-android-apk.yml"
   workflow_dispatch:
     inputs:
       ref:
@@ -15,17 +20,42 @@ jobs:
       - name: Check out selected project branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || 'enhance-error' }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - name: Install dependencies
         run: npm install
 
-      - name: Build Android APK with EAS
-        run: npx eas-cli build --platform android --profile preview --non-interactive
+      - name: Pull preview environment variables from Expo
+        run: npx eas-cli env:pull --environment preview
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --clean
+        env:
+          CI: "1"
+
+      - name: Build installable debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: enhance-error-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
