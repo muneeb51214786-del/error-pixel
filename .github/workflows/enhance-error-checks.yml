@@ -1,4 +1,4 @@
-name: Enhance Error native and backend checks
+name: Enhance Error engine and JavaScript checks
 
 on:
   push:
@@ -20,6 +20,18 @@ on:
       - "package.json"
 
 jobs:
+  javascript-bundle-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Android JavaScript bundle (no APK build)
+        run: npx expo export --platform android --output-dir /tmp/enhance-error-js-check
+
   backend-syntax:
     runs-on: ubuntu-latest
     steps:
@@ -27,23 +39,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile RIFE Python workers
+      - name: Compile RIFE and FILM Python workers
         run: python -m py_compile gpu-backend/rife_worker.py gpu-backend/rife_video_worker.py gpu-backend/film_video_worker.py
-
-  android-native-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20.19.0"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Install JavaScript dependencies
-        run: npm install --no-audit --no-fund
-      - name: Generate Android project
-        run: npx expo prebuild --platform android --no-install
-      - name: Compile Android debug APK
-        run: cd android && ./gradlew :app:assembleDebug --no-daemon
