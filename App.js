@@ -14,6 +14,9 @@ const VideoEngine = requireNativeModule('EnhanceErrorVideoEngine');
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 const RIFE_WORKER_URL = process.env.EXPO_PUBLIC_RIFE_WORKER_URL || '';
 const FILM_WORKER_URL = process.env.EXPO_PUBLIC_FILM_WORKER_URL || '';
+const DAIN_WORKER_URL = process.env.EXPO_PUBLIC_DAIN_WORKER_URL || '';
+const CAIN_WORKER_URL = process.env.EXPO_PUBLIC_CAIN_WORKER_URL || '';
+const FLAVR_WORKER_URL = process.env.EXPO_PUBLIC_FLAVR_WORKER_URL || '';
 
 const C = { bg:'#070A11', panel:'#101722', panel2:'#151F2D', line:'#273548', cyan:'#32D9F5', blue:'#168DBB', purple:'#B56BFF', text:'#F3F7FF', muted:'#8C9AAF', green:'#37D6B0', warn:'#FFCB70' };
 const FPS = [...Array.from({length:217},(_,i)=>i+24),300,360,480,600,720,960,1888];
@@ -126,16 +129,17 @@ export default function App() {
         if(exportMode==='range'){
           throw new Error('RIFE GPU processing currently supports the full video only. Range trimming is not yet available in the GPU job pipeline.');
         }
-        if(!['rife','film'].includes(fpsEngine)){
-          throw new Error('The selected engine is not yet implemented for full-video processing. Choose RIFE or Google FILM.');
+        if(!['rife','film','dain','cain','flavr'].includes(fpsEngine)){
+          throw new Error('Combined AI is not available yet. Select one configured interpolation engine.');
         }
         if(fpsEngine==='rife'&&!([2,4,8,32].includes(fpsMultiplier))){
           throw new Error('RIFE supports 2×, 4×, 8× and 32× interpolation.');
         }
-        if(fpsEngine==='film'&&fpsMultiplier!==2){
-          throw new Error('Google FILM currently supports 2× interpolation only. Select 2× or choose RIFE.');
+        if(fpsEngine!=='rife'&&fpsMultiplier!==2){
+          throw new Error('This engine currently uses the 2× adapter contract. Select 2× or choose Practical-RIFE for 4×/8×/32×.');
         }
-        const selectedWorkerUrl=fpsEngine==='rife'?RIFE_WORKER_URL:FILM_WORKER_URL;
+        const workerUrls={rife:RIFE_WORKER_URL,film:FILM_WORKER_URL,dain:DAIN_WORKER_URL,cain:CAIN_WORKER_URL,flavr:FLAVR_WORKER_URL};
+        const selectedWorkerUrl=workerUrls[fpsEngine];
         if(!SUPABASE_ANON_KEY || !selectedWorkerUrl){
           throw new Error('Supabase publishable/anon key and the selected GPU worker URL are not configured in the EAS build environment.');
         }
@@ -145,10 +149,11 @@ export default function App() {
         if(!accessToken){
           throw new Error('Sign in to your Enhance Error account first. RIFE processing requires an authenticated Supabase user session.');
         }
-        const endpoint=fpsEngine==='rife'?`/v1/video/rife/${fpsMultiplier}x`:'/v1/video/film/2x';
-        const workerUrl=selectedWorkerUrl.replace(/\/+$/,'')+endpoint;
-        setExportStage('Uploading video to '+(fpsEngine==='rife'?'RIFE':'Google FILM')+' GPU');
-        result=await VideoEngine.processVideoWithGpuEngine(videoUri,workerUrl,SUPABASE_ANON_KEY,accessToken,fpsEngine.toUpperCase(),fpsMultiplier);
+        const endpoint=fpsEngine==='rife'?\x60/v1/video/rife/\x24{fpsMultiplier}x\x60:\x60/v1/video/\x24{fpsEngine}/2x\x60;
+        const workerUrl=selectedWorkerUrl.replace(/\\/+$/,'')+endpoint;
+        const engineNames={rife:'Practical-RIFE',film:'Google FILM',dain:'DAIN',cain:'CAIN',flavr:'FLAVR'};
+        setExportStage('Uploading video to '+engineNames[fpsEngine]+' GPU');
+        result=await VideoEngine.processVideoWithGpuEngine(videoUri,workerUrl,SUPABASE_ANON_KEY,accessToken,engineNames[fpsEngine],fpsMultiplier);
       }else{
         result=await VideoEngine.exportVideo(videoUri,selectedQuality.w,selectedQuality.h,startMs,endMs);
       }
@@ -220,7 +225,7 @@ export default function App() {
           <Text style={{color:fpsEngine===item.id?C.cyan:C.text,fontSize:12,fontWeight:'900'}}>{item.name}{fpsEngine===item.id?'  ✓':''}</Text>
         </Pressable>)}
       </View>
-      <Text style={styles.helper}>{fpsEngine==='rife'?'Selected: Practical-RIFE 4.25 Lite supports 2×, 4×, 8× and 32×. Requires a deployed GPU worker and signed-in account.':fpsEngine==='film'?'Selected: Google FILM 2× video interpolation. The GPU worker, SavedModel weights, and signed-in account must be configured.':fpsEngine==='dain'?'Selected: DAIN interpolation adapter. Runtime and licensed model weights are required.':fpsEngine==='cain'?'Selected: CAIN interpolation adapter. Runtime and model weights are required.':fpsEngine==='flavr'?'Selected: FLAVR interpolation adapter. Runtime and model weights are required.':'Selected: Combined mode is not implemented yet. Choose RIFE or Google FILM for the current full-video GPU pipeline.'}</Text>
+      <Text style={styles.helper}>{fpsEngine==='rife'?'Selected: Practical-RIFE 4.25 Lite supports 2×, 4×, 8× and 32×. Requires a deployed GPU worker and signed-in account.':fpsEngine==='film'?'Selected: Google FILM 2× video interpolation. The GPU worker, SavedModel weights, and signed-in account must be configured.':`Selected: ${fpsEngine.toUpperCase()} 2× adapter route. Configure EXPO_PUBLIC_${fpsEngine.toUpperCase()}_WORKER_URL in the Expo preview environment and deploy its authenticated GPU worker with verified model weights before processing.`}</Text>
     </Section>
     <Section title="PROCESSING ENGINES" subtitle="Integration status">
       <Engine name="RIFE Frame Interpolation" detail="Practical-RIFE 4.25 Lite 2×/4×/8×/32× API and Android multiplier routing added; GPU deployment and weights required" status="Deployment pending"/>
